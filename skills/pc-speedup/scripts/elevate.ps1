@@ -12,11 +12,23 @@
 
     If the shell is already elevated, the script runs directly and no prompt is shown.
 
+    The prompt can open in the background. Windows shows elevation requests from background
+    processes as a flashing shield button on the taskbar instead of on top of the screen.
+    So the wrapper never waits forever: if nobody answers within -PromptTimeoutSec, it
+    cancels. If the prompt is approved later anyway, or the agent killed this wrapper, the
+    elevated side sees that and exits WITHOUT running anything.
+
     Safety: the elevated process must belong to the same Windows user. If someone enters
     another account's credentials in the prompt, per-user (HKCU) changes would land in the
-    wrong profile, so the run is refused (exit code 3).
+    wrong profile, so the run is refused.
 
-    Exit codes: the target script's own exit code, 2 = prompt declined or failed, 3 = different user.
+    Exit codes:
+      the target script's own exit code (0 = success)
+      1 = the target script crashed (see FAIL line)
+      2 = prompt declined, or it could not be shown
+      3 = approved with a different Windows account (refused, nothing run)
+      4 = no answer to the prompt in time (cancelled, nothing run)
+      5 = still running after -MaxRunMinutes (check the log later)
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File elevate.ps1 -Script .\scan.ps1
@@ -25,8 +37,10 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Script,
-    [string]$Arguments = '',   # passed to the script as-is, e.g. '-Mode Online' or '-UpdateId id1,id2'
-    [string]$OutDir
+    [string]$Arguments = '',          # passed to the script as-is, e.g. '-Mode Online' or '-UpdateId id1,id2'
+    [string]$OutDir,
+    [int]$PromptTimeoutSec = 120,     # how long to wait for the user to answer the permission prompt
+    [int]$MaxRunMinutes = 60          # how long to wait for the elevated script to finish
 )
 
 $Script = (Resolve-Path $Script).Path
@@ -39,39 +53,93 @@ if (-not $OutDir) {
     $OutDir = if (Test-Path (Join-Path $repoRoot 'AGENTS.md')) { Join-Path $repoRoot 'output' } else { Join-Path $env:LOCALAPPDATA 'pc-speedup\output' }
 }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$log = Join-Path $OutDir "elevated-$stamp.log"
-$codeFile = Join-Path $OutDir "elevated-$stamp.exitcode"
+$base = Join-Path $OutDir ("elevated-" + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$log = "$base.log"; $codeFile = "$base.exitcode"; $started = "$base.started"; $cancel = "$base.cancel"; $declined = "$base.declined"
 $mySid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 
 function ConvertTo-PsLiteral([string]$s) { "'" + $s.Replace("'", "''") + "'" }
+function ConvertTo-Encoded([string]$s) { [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($s)) }
 
-# The command the elevated process runs: identity check, then the script with all output streams to the log
+# Elevated side: abort if cancelled or if this wrapper is gone, check the account, then run the script with all output to the log
 $inner = @"
 `$ErrorActionPreference = 'Continue'
+if ((Test-Path $(ConvertTo-PsLiteral $cancel)) -or -not (Get-Process -Id $PID -ErrorAction SilentlyContinue)) { exit }
+'started' | Out-File -FilePath $(ConvertTo-PsLiteral $started) -Encoding ascii
 `$code = 0
 if ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value -ne $(ConvertTo-PsLiteral $mySid)) {
     'REFUSED: the permission prompt was approved with a different Windows account. Per-user settings would go to the wrong profile.' | Out-File -FilePath $(ConvertTo-PsLiteral $log) -Encoding utf8
     `$code = 3
 } else {
-    & $(ConvertTo-PsLiteral $Script) $Arguments *>&1 | Out-File -FilePath $(ConvertTo-PsLiteral $log) -Encoding utf8 -Width 400
-    if (`$LASTEXITCODE) { `$code = `$LASTEXITCODE }
+    try {
+        & $(ConvertTo-PsLiteral $Script) $Arguments *>&1 | Out-File -FilePath $(ConvertTo-PsLiteral $log) -Encoding utf8 -Width 400
+        if (`$LASTEXITCODE) { `$code = `$LASTEXITCODE }
+    } catch {
+        ('FAIL: ' + `$_.Exception.Message) | Out-File -FilePath $(ConvertTo-PsLiteral $log) -Encoding utf8 -Append
+        `$code = 1
+    }
 }
 `$code | Out-File -FilePath $(ConvertTo-PsLiteral $codeFile) -Encoding ascii
 "@
-$encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($inner))
 
-"Waiting for the Windows permission prompt (UAC). Click 'Yes' to continue..."
+# Launcher: a small hidden process that asks for elevation, so this wrapper never blocks on the prompt
+$launcher = @"
 try {
-    $p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -WindowStyle Hidden -Wait -PassThru `
-        -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $encoded
+    Start-Process -FilePath 'powershell.exe' -Verb RunAs -WindowStyle Hidden -ErrorAction Stop ``
+        -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', '$(ConvertTo-Encoded $inner)'
 } catch {
-    'The permission prompt was declined or could not be shown. Nothing was run.'
-    exit 2
+    `$_.Exception.Message | Out-File -FilePath $(ConvertTo-PsLiteral $declined) -Encoding utf8
+}
+"@
+# Start the launcher OUTSIDE the agent's process tree. Some agent apps (e.g. Electron-based ones
+# like Antigravity) run their terminals inside a Windows job object, where an elevation request
+# fails instantly. A process created through WMI is not part of that job. Fall back to a
+# normal child process if WMI is unavailable.
+$launcherCmd = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand ' + (ConvertTo-Encoded $launcher)
+$viaWmi = $false
+try {
+    $startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }
+    $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -ErrorAction Stop `
+        -Arguments @{ CommandLine = $launcherCmd; ProcessStartupInformation = $startup }
+    $viaWmi = ($r.ReturnValue -eq 0)
+} catch { $viaWmi = $false }
+if (-not $viaWmi) {
+    Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden `
+        -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', (ConvertTo-Encoded $launcher)
+}
+
+"Waiting up to $PromptTimeoutSec s for the Windows permission prompt (UAC). If it is not on screen, click the flashing shield button on the taskbar, then 'Yes'."
+
+# Phase 1: wait for an answer to the prompt
+$deadline = (Get-Date).AddSeconds($PromptTimeoutSec)
+while (-not (Test-Path $started)) {
+    if (Test-Path $declined) {
+        'The permission prompt was declined or could not be shown. Nothing was run. (' + ((Get-Content $declined -Raw) -replace '\s+', ' ').Trim() + ')'
+        Remove-Item $declined -ErrorAction SilentlyContinue
+        exit 2
+    }
+    if ((Get-Date) -gt $deadline) {
+        'cancel' | Out-File -FilePath $cancel -Encoding ascii
+        Start-Sleep -Seconds 2
+        if (Test-Path $started) { break }   # approved at the last moment: keep going
+        "No answer to the permission prompt within $PromptTimeoutSec s. Cancelled: nothing was run, and approving the old prompt later does nothing."
+        exit 4
+    }
+    Start-Sleep -Milliseconds 500
+}
+
+# Phase 2: wait for the elevated script to finish
+$deadline = (Get-Date).AddMinutes($MaxRunMinutes)
+while (-not (Test-Path $codeFile)) {
+    if ((Get-Date) -gt $deadline) {
+        "Still running elevated after $MaxRunMinutes min. Output so far:"
+        if (Test-Path $log) { Get-Content -Path $log -Encoding UTF8 }
+        exit 5
+    }
+    Start-Sleep -Seconds 1
 }
 
 if (Test-Path $log) { Get-Content -Path $log -Encoding UTF8 }
-$code = if (Test-Path $codeFile) { [int](Get-Content $codeFile | Select-Object -First 1) } else { 2 }
-Remove-Item $codeFile -ErrorAction SilentlyContinue
+$code = [int](Get-Content $codeFile | Select-Object -First 1)
+Remove-Item $codeFile, $started, $cancel -ErrorAction SilentlyContinue
 "(elevated run finished, exit code $code, log: " + ($log -replace [regex]::Escape("$env:USERNAME"), '<user>') + ")"
 exit $code

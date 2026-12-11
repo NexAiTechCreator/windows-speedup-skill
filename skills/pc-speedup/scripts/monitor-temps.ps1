@@ -57,7 +57,9 @@ function Get-TempSample {
     $rows = @()
 
     if ($nvidiaSmi) {
-        $lines = & $nvidiaSmi --query-gpu=index,name,temperature.gpu,utilization.gpu,fan.speed,clocks_throttle_reasons.hw_thermal_slowdown --format=csv,noheader,nounits
+        $lines = & $nvidiaSmi --query-gpu=index,name,temperature.gpu,utilization.gpu,fan.speed,clocks_throttle_reasons.hw_thermal_slowdown --format=csv,noheader,nounits 2>$null
+        if (-not ($lines -match '^\d')) { $lines = & $nvidiaSmi --query-gpu=index,name,temperature.gpu,utilization.gpu,fan.speed,clocks_event_reasons.hw_thermal_slowdown --format=csv,noheader,nounits 2>$null }
+        if (-not ($lines -match '^\d')) { $lines = & $nvidiaSmi --query-gpu=index,name,temperature.gpu,utilization.gpu --format=csv,noheader,nounits 2>$null }
         foreach ($l in $lines) {
             $c = $l -split ',\s*'
             if ($c.Count -ge 4 -and $c[2] -match '^\d') {

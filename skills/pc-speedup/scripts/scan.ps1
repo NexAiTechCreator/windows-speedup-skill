@@ -89,14 +89,15 @@ $report.FastStartup = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\
 $report.HAGS = switch ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers').HwSchMode) { 2 { 'On' } 1 { 'Off' } default { 'Default' } }
 $gm = (Get-ItemProperty 'HKCU:\Software\Microsoft\GameBar').AutoGameModeEnabled
 $report.GameMode = if ($gm -eq 0) { 'Off' } else { 'On' }
-$report.DefenderRealtime = (Get-MpComputerStatus).RealTimeProtectionEnabled
+$report.DefenderRealtime = (Get-MpComputerStatus 2>$null).RealTimeProtectionEnabled
 $report.Transparency = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize').EnableTransparency -ne 0
 $report.Animations = (Get-ItemProperty 'HKCU:\Control Panel\Desktop\WindowMetrics').MinAnimate -ne '0'
 # Plan names are localized, so identify Ultimate by its resource id (powrprof.dll,-19) among the listed schemes
 $listed = [regex]::Matches(((powercfg /list) -join ' '), '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}') | ForEach-Object { $_.Value }
 $schemes = 'HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes'
 $report.UltimatePlanInstalled = [bool]($listed | Where-Object { (Get-ItemProperty "$schemes\$_").FriendlyName -match 'powrprof\.dll,-19,' })
-$report.IsLaptop = [bool](Get-CimInstance Win32_Battery)
+# Portable chassis types (laptop, notebook, tablet, convertible, ...). A desktop UPS can report a battery, so Win32_Battery alone is not reliable
+$report.IsLaptop = [bool]((Get-CimInstance Win32_SystemEnclosure).ChassisTypes | Where-Object { $_ -in 8, 9, 10, 11, 12, 14, 18, 21, 30, 31, 32 })
 # Taskbar: missing values mean Windows' default (search box shown, Task View shown)
 $sbMode = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search').SearchboxTaskbarMode
 $report.TaskbarSearch = switch ($sbMode) { 0 { 'Hidden' } 1 { 'Icon' } 3 { 'Button' } default { 'Box' } }

@@ -31,7 +31,7 @@ if (-not $OutDir) {
 }
 
 # Physical devices only: skip software/virtual devices (ROOT\, SWD\) and, for network, non-physical adapters
-$physicalNet = @(Get-NetAdapter -Physical | ForEach-Object { $_.PnPDeviceID })
+$physicalNet = @(Get-NetAdapter -Physical 2>$null | ForEach-Object { $_.PnPDeviceID })
 $classMap = @{ 'DISPLAY' = 'Graphics'; 'MEDIA' = 'Sound'; 'NET' = 'Network' }
 $installed = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object {
     $classMap.ContainsKey("$($_.DeviceClass)".ToUpperInvariant()) -and $_.DeviceID -and $_.DeviceID -notmatch '^(ROOT|SWD)\\' -and

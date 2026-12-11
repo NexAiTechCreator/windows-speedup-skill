@@ -5,14 +5,29 @@ description: Safely speed up a Windows PC. Runs a read-only system scan, asks th
 
 # PC Speedup (Windows)
 
-Follow the rules in the repository's `AGENTS.md` (safety, simplicity, privacy). If this skill is used on its own, these rules still apply:
+If the repository's `AGENTS.md` is available, follow it too. The rules below always apply, even when this skill folder was copied somewhere on its own, e.g. into an agent's skills folder:
 - Never risk an unbootable or broken system. Every change must be documented, reversible, and approved by the user.
-- Prefer the simplest built-in solution.
-- Never store or publish personal data.
+- Prefer the simplest built-in solution. Don't change anything just to change it.
+- Never store or publish personal data. Ask only about how the PC is used, never about the person.
+- **Never:**
+  - disable Defender, Windows Update, UAC, or other security features
+  - use registry cleaners or "debloat everything" scripts
+  - disable services in bulk
+  - delete system files, WinSxS, or drivers by hand
+  - touch the BIOS/UEFI, firmware, overclocking, or voltages
+  - install CPU or chipset drivers
+  - search for, install, or explain Windows system updates
+  - change GPU vendor panel settings
+  - kill or restart Explorer
+  - apply anything without the user's approval and a restore point
 
 ## Step 1: Scan (read-only)
 
 Run the scan before anything else. It changes nothing.
+
+**How to run scripts (every agent):**
+- Always use Windows PowerShell 5.1: `powershell -NoProfile -ExecutionPolicy Bypass -File <script>`. Don't use `pwsh` (PowerShell 7), because some Windows modules, such as Appx, behave differently there.
+- Run each script once and read its output. Don't wrap scripts in new windows.
 
 **Administrator check:** The scan reports `IsAdmin`. If it is false, it also prints a line starting with "Not running as Administrator". Without Administrator rights:
 - these parts of the scan are missing:
@@ -22,10 +37,26 @@ Run the scan before anything else. It changes nothing.
 - nothing can be applied directly, because creating a restore point needs elevation.
 
 In that case, don't ask the user to reopen the agent. Use `scripts/elevate.ps1` instead. It runs one script elevated after **one** Windows permission (UAC) prompt and prints the output back into your terminal. Right after the limited scan summary, ask:
-- **Approve one Windows permission prompt for a full scan (recommended):** Then run `elevate.ps1 -Script "<skill-folder>/scripts/scan.ps1"`. Tell the user first: "Windows will ask for permission once. Click Yes."
+- **Approve one Windows permission prompt for a full scan (recommended):** Then run `elevate.ps1 -Script "<skill-folder>/scripts/scan.ps1"`, following "Using `elevate.ps1` correctly" below.
 - **Continue with the limited scan.**
 
 Never start a separate elevated window yourself (`Start-Process -Verb RunAs`), and never run elevated commands one by one. That causes a prompt for every step, and the output doesn't come back. Always go through `elevate.ps1`, **at most one prompt per phase**.
+
+**Using `elevate.ps1` correctly:**
+- **Before running it, tell the user in your message:** "A Windows permission window will open. If you don't see it, click the flashing shield button on the taskbar, then Yes. You have 2 minutes." Windows often opens the prompt **in the background** when an agent requests it. Users miss it unless you tell them.
+- Give the command a long enough timeout in your terminal tool: at least the prompt time plus the script time, e.g. 10 minutes. If the tool kills the wrapper early, the elevated side notices and runs nothing. That is safe, but nothing gets done.
+- Handle the exit codes:
+
+  | Code | Meaning | What to do |
+  |---|---|---|
+  | 0 or the script's code | Done | Read the output |
+  | 1 | The script crashed | Show the FAIL line |
+  | 2 | Prompt declined | Nothing changed. Say so and stop |
+  | 3 | A different account approved | Nothing changed. Explain and stop |
+  | 4 | No answer in time | Nothing changed. Offer one retry, reminding them of the taskbar shield |
+  | 5 | Still running | Show the output so far |
+
+- If elevation fails twice, e.g. the prompt never appears, stop trying. Suggest the fallback: close the agent and reopen it with right-click → **Run as administrator**. Then no prompt is needed.
 
 Never present missing data as good news. For example, don't say "boot looks fine" when boot data is unavailable.
 
@@ -179,7 +210,8 @@ Speak in the user's language, the language they use with you. The questions belo
 
 13. **Right-click menu** (Windows 11 only): Use `ContextMenu`. Options: **Keep the Windows 11 menu** / **Classic menu**.
     - The classic menu shows every option immediately, with no "Show more options" step, and it opens a bit faster.
-    - It is a per-user setting: one registry key under HKCU, `{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32` with an empty default value. Applying it needs an Explorer restart. To undo, delete that key.
+    - It is a per-user setting: one registry key under HKCU, `{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32` with an empty default value. To undo, delete that key.
+    - It takes effect after the user signs out and back in, or restarts. Never kill or restart Explorer yourself, because that closes the user's open folder windows. Just tell the user. The same applies to the taskbar changes.
     - Be honest that this is undocumented. A future Windows update could ignore it. If that happens, the menu simply returns to the Windows 11 style; nothing breaks.
 
 **Ask everything in one round.** Ask all questions, including follow-ups (which apps to measure, built-in apps), in consecutive question dialogs without stopping in between. The question tool takes at most 4 questions per call, so use two calls if needed. Then go straight to goals and the plan.

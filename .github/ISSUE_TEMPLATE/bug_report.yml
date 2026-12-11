@@ -1,0 +1,35 @@
+name: Bug report
+description: Something went wrong or the agent broke a rule
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Don't paste your scan report**: it may contain personal data.
+        For security problems, use **Security → Report a vulnerability** instead.
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent
+      options: [Claude Code, Antigravity, Codex, Other]
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version and language
+      placeholder: e.g. Windows 11 24H2, Turkish
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Which step was it (scan, questions, plan, apply, drivers)? What did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Error message (if any)
+      render: text

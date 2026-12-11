@@ -25,7 +25,9 @@ param(
 $ErrorActionPreference = 'SilentlyContinue'
 if (-not $OutDir) {
     $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-    $OutDir = Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $scriptDir))) 'output'
+    $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $scriptDir))
+    # Cloned repo: <repo>/output (git-ignored). Installed as a plugin (no AGENTS.md next to it): a stable per-user folder
+    $OutDir = if (Test-Path (Join-Path $repoRoot 'AGENTS.md')) { Join-Path $repoRoot 'output' } else { Join-Path $env:LOCALAPPDATA 'pc-speedup\output' }
 }
 
 # Physical devices only: skip software/virtual devices (ROOT\, SWD\) and, for network, non-physical adapters

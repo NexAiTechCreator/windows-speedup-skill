@@ -1,62 +1,176 @@
-# pcspeedup
+<p align="center">
+  <img src="assets/banner.png" alt="Windows Speedup Skill by NexAiTech" width="100%">
+</p>
 
-An AI agent skill that makes a Windows PC faster, step by step and safely, without breaking anything.
+<p align="center">
+  <b>Your AI agent speeds up Windows, safely, with your approval at every step.</b><br>
+  Read-only scan → clickable questions → measurable goals → one approval → restore point → done.
+</p>
 
-It scans the PC read-only, asks a few clickable questions about how you use it, sets measurable goals (e.g. "boot: 43 s → 20 s"), and then applies only the changes you approved, after creating a restore point. It works with Claude Code and with any agent that reads `AGENTS.md`.
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-6366F1"></a>
+  <img alt="Windows 10 | 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0EA5E9?logo=windows">
+  <img alt="PowerShell 5.1+" src="https://img.shields.io/badge/PowerShell-5.1%2B-5391FE?logo=powershell&logoColor=white">
+  <a href="https://github.com/NexAiTechCreator/windows-speedup-skill/actions/workflows/lint.yml"><img alt="lint" src="https://github.com/NexAiTechCreator/windows-speedup-skill/actions/workflows/lint.yml/badge.svg"></a>
+  <img alt="Tested with Claude Code and Antigravity" src="https://img.shields.io/badge/tested-Claude%20Code%20%7C%20Antigravity-22D3EE">
+</p>
 
-## How it works
+<p align="center">
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="#-how-it-works">How it works</a> ·
+  <a href="#-what-it-never-does">Safety</a> ·
+  <a href="#-real-results">Results</a> ·
+  <a href="README.tr.md">Türkçe</a>
+</p>
+
+---
+
+## Why this one is different
+
+Most "PC speedup" scripts run 200 tweaks at once and hope for the best. This skill works the way a careful technician would:
+
+| Typical debloat script | Windows Speedup Skill |
+|---|---|
+| Changes everything at once | **Scans first** (read-only) and only asks about things that exist on *your* PC |
+| One size fits all | **Asks how you use the PC** (gaming, coding, office, design) and keeps what you need |
+| "Trust me, it's faster" | **Sets measurable goals** (e.g. boot 43 s → 20 s) and reports the real results |
+| Disables Defender, Update, services | **Never touches security features, services in bulk, BIOS, or firmware** |
+| Hard to undo | **Restore point + backups first**, and every change comes with its undo step |
+
+## 🚀 Quick start
+
+**Claude Code (plugin, recommended):**
+```text
+/plugin install windows-speedup --marketplace NexAiTechCreator/windows-speedup-skill
+```
+On older versions, run `/plugin marketplace add NexAiTechCreator/windows-speedup-skill`, then `/plugin install windows-speedup@nexaitech`.
+
+Then just say: **"Speed up my PC"**.
+
+**Claude Code, Antigravity, Codex, or any agent (clone):**
+```bash
+git clone https://github.com/NexAiTechCreator/windows-speedup-skill.git
+```
+Open the folder in your agent and say:
+> Read AGENTS.md and follow skills/pc-speedup/SKILL.md. Speed up my PC.
+
+Talk to it in your own language: the agent answers in the language you use.
+
+> 💡 Run your agent **as Administrator** so it can create the restore point. Without it, the agent stops before changing anything.
+
+## 🧭 How it works
+
+```mermaid
+flowchart LR
+    A[🔍 Read-only scan] --> B[💬 Clickable questions]
+    B --> C[🎯 Measurable goals]
+    C --> D[✅ One approval]
+    D --> E[🛡️ Restore point + backups]
+    E --> F[⚙️ Apply, verify each step]
+    F --> G[📊 Short summary]
+    G --> H{Drivers?}
+    H -->|Optional| I[🔧 Graphics · Sound · Network]
+```
 
 **Phase 1: Cleanup and settings**
-1. **Scan (read-only):** Hardware, disk health, temperatures, boot time and what slows it down, startup apps, built-in Windows apps, and settings.
-2. **Questions:** Main use, what to speed up, startup apps, built-in apps (keep / turn off / remove), visual effects, gaming settings, power plan, tips and ads, taskbar, and right-click menu. Only things that exist on your PC are asked about.
-3. **Goals and plan:** Each change comes with its expected gain, risk, and undo steps. You approve the whole plan once.
-4. **Apply:** A restore point and backups are created first. Changes are applied one at a time, each verified, and the run stops on any error.
-5. **Short summary:** Goals compared with the results.
+- **Scan:**
+  - hardware
+  - disk health and errors
+  - temperatures
+  - what slows down your boot
+  - startup apps and built-in Windows apps
+  - settings
+- **Questions:** Clickable in Claude Code, a numbered list elsewhere:
+  - main use and what to speed up
+  - startup apps
+  - each built-in app: keep, turn off, or remove
+  - visual effects, gaming settings, power plan, fast startup
+  - tips and ads, taskbar, right-click menu
+- **Apply:** A restore point and backups first, then one change at a time, each verified. The run stops on any error.
+- **Summary:** A 5-line summary and a goals table.
 
 **Phase 2: Drivers (optional)**
-- Graphics, sound, and network drivers only.
-- A detailed check searches the Windows Update driver catalog. Only versions newer than the installed ones are offered.
+- **Quick check (seconds, offline):** How old your drivers are.
+- **Detailed check (1–2 min):** Searches the Windows Update driver catalog for *newer* graphics, sound, and network drivers, shows the download size, and installs only the ones you pick.
 
-## What it never does
+### Example: what you see after the scan
+```text
+🔴 Disk: your SSD reported 35 errors in 30 days. Back up, then check the maker's firmware page.
+🟡 Boot: takes 43 s, should be ~20 s on this hardware.
+🟢 Hardware: strong, no bottleneck.   🟢 Temperatures: normal.
+🟢 Background: 1 startup app.         🟢 Storage: 604 GB free.
+Ask me if you want the details.
+```
 
-- Disable Defender, Windows Update, UAC, or other security features.
-- Use registry cleaners or "debloat everything" scripts.
-- Disable services in bulk.
-- Touch the BIOS/UEFI, firmware, overclocking, or CPU/chipset drivers.
-- Install or explain Windows (system) updates.
-- Change GPU vendor panel settings.
-- Apply anything without your approval.
+## 🛡️ What it never does
 
-## Use it
+- ❌ Disable Defender, Windows Update, UAC, or any security feature
+- ❌ Run registry cleaners or "debloat everything" scripts
+- ❌ Disable services in bulk
+- ❌ Touch the BIOS/UEFI, firmware, overclocking, or CPU/chipset drivers
+- ❌ Install, search for, or explain Windows system updates
+- ❌ Change GPU vendor panel settings
+- ❌ Ask for personal information (name, email, accounts)
+- ❌ Apply **anything** without your approval
 
-**Claude Code:** Open this folder, or copy `skills/pc-speedup` to `~/.claude/skills/`, and say "speed up my PC".
+## 📊 Real results
 
-**Other agents:** Point the agent at `AGENTS.md`.
+One real test PC (Windows 11, Ryzen 9, NVMe SSD), phase 1:
 
-**Scripts only:** Run them in PowerShell (Windows 10/11, PowerShell 5.1+). Applying changes and installing drivers needs an elevated (Administrator) shell.
+| | Before | After |
+|---|---|---|
+| Temporary files | 3.8 GB | 0.4 GB (**3.5 GB freed**) |
+| Unwanted built-in app packages | 18 installed | 18 removed (Widgets, Xbox, Clipchamp, …) |
+| Tips, suggestions, and ads | On | Off (app notifications kept) |
+| Hardware problems found | Unknown | **NVMe controller errors detected** and reported before any tuning |
+| Drivers | Unknown | Verified up to date. An *older* catalog driver was correctly skipped. |
+| Errors during apply | — | **0** |
+
+Results depend on the PC. On older PCs or PCs with ≤ 8 GB RAM, the gains are larger. A strong PC mostly gets cleaner.
+
+## 🧰 Scripts
+
+They also work on their own, without an agent (Windows PowerShell 5.1+):
+
+| Script | What it does | Changes the system? |
+|---|---|---|
+| `scan.ps1` | Full system scan | No |
+| `monitor-temps.ps1` | Logs CPU/GPU/disk temperatures, e.g. while gaming | No |
+| `measure-launch.ps1` | Measures how long an app takes to open | No |
+| `drivers-scan.ps1` | Driver age check (offline) or catalog check (online) | No |
+| `drivers-install.ps1` | Installs only the drivers you chose | Yes, after a restore point |
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File skills/pc-speedup/scripts/scan.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File skills/pc-speedup/scripts/monitor-temps.ps1 -DurationSec 1200
-powershell -NoProfile -ExecutionPolicy Bypass -File skills/pc-speedup/scripts/drivers-scan.ps1 -Mode Online
 ```
 
-| Script | What it does |
+## 🔒 Privacy
+
+Scan reports and backups stay on your PC: in `output/` (git-ignored) for a clone, or in `%LOCALAPPDATA%\pc-speedup` for a plugin install. User names are masked. Nothing is sent anywhere, except the optional detailed driver check, which queries the Windows Update driver catalog.
+
+## ✅ Tested with
+
+| Agent | Status |
 |---|---|
-| `scan.ps1` | Full read-only system scan |
-| `monitor-temps.ps1` | Logs temperatures over time, e.g. while gaming |
-| `measure-launch.ps1` | Measures how long an app takes to open |
-| `drivers-scan.ps1` | Driver age check (offline) or catalog check (online) |
-| `drivers-install.ps1` | Installs only the drivers you chose |
+| Claude Code | ✅ Tested |
+| Antigravity | ✅ Tested |
+| Codex / other `AGENTS.md` agents | Should work. [Tell us!](../../issues/new/choose) |
 
-## Privacy
+Tested on Windows 11 with a Turkish locale. Yes, we handle the [Turkish-I problem](CONTRIBUTING.md).
 
-Scan reports and backups are written to `output/`, which is git-ignored. User names in paths are masked. Nothing is sent anywhere, except the optional online driver check, which queries the Windows Update driver catalog.
+## 🤝 Contributing
 
-## Disclaimer
+Ideas, test reports, and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately: [SECURITY.md](SECURITY.md).
+
+If this helped your PC, a ⭐ helps others find it.
+
+## ⚠️ Disclaimer
 
 Use at your own risk. The skill is built to be cautious: restore point first, backups, reversible changes. Still, no tool can guarantee every PC's safety. Keep your own backups of important data.
 
-## License
+---
 
-MIT
+<p align="center">
+  <img src="assets/logo.svg" width="40" alt="NexAiTech"><br>
+  Made by <b>NexAiTech</b> · <a href="LICENSE">MIT License</a>
+</p>

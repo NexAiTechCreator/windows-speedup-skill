@@ -18,7 +18,9 @@ Run the scan before anything else. It changes nothing.
 powershell -NoProfile -ExecutionPolicy Bypass -File "<skill-folder>/scripts/scan.ps1"
 ```
 
-It prints a summary and saves a JSON report to the git-ignored `output/` folder. Read the summary, and read the JSON for details.
+`<skill-folder>` is the folder that contains this SKILL.md. When the skill is installed as a Claude Code plugin, that is `${CLAUDE_PLUGIN_ROOT}/skills/pc-speedup`.
+
+It prints a summary and saves a JSON report to the output folder. In a cloned repo that is the git-ignored `output/` folder. In a plugin install it is `%LOCALAPPDATA%\pc-speedup\output`. Read the summary, and read the JSON for details.
 
 Interpret the results:
 - **Hardware:** Is something actually a bottleneck? Check for an HDD, low RAM (< 16 GB), disk < 15% free, RAM below its rated speed, or an old GPU driver.
@@ -206,6 +208,7 @@ Show the goals and the whole plan **once**, and ask for **one approval** for all
 
 ## Step 5: Apply
 
+- If the shell is not elevated (Administrator), stop before any change. Tell the user to restart the agent as Administrator. Never apply changes without a restore point.
 - Before the first change, create a restore point: `Checkpoint-Computer -Description "pc-speedup" -RestorePointType MODIFY_SETTINGS`. This needs an elevated shell.
   - Windows allows only one restore point per 24 hours. To get a fresh one anyway, use the documented override:
     1. Set the DWORD `SystemRestorePointCreationFrequency` = 0 under `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore`.

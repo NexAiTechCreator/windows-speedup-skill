@@ -19,13 +19,16 @@ Repository layout:
 - `skills/pc-speedup/SKILL.md`: the step-by-step workflow.
 - `skills/pc-speedup/scripts/`: generic PowerShell scripts. `scan.ps1`, `monitor-temps.ps1`, `measure-launch.ps1`, and `drivers-scan.ps1` are read-only. `drivers-install.ps1` installs the drivers the user chose.
 - Phases: phase 1 covers cleanup and settings. Phase 2 covers drivers and is optional (see SKILL.md).
-- `output/`: local scan reports and backups. Git-ignored, never committed.
+- `output/`: local scan reports and backups. Git-ignored, never committed. Plugin installs use `%LOCALAPPDATA%\pc-speedup\output` instead.
+- `.claude-plugin/`: Claude Code plugin and marketplace manifests.
+- `assets/`: logo and banner.
+- `.github/`: CI (PSScriptAnalyzer), issue and PR templates.
 
 ## Rules
 
 ### 1. Language
 - Talk to the user in **Turkish**.
-- Write everything in the repository in **English**: this file, scripts, comments, skill files, docs, commit messages.
+- Write everything in the repository in **English**: this file, scripts, comments, skill files, docs, commit messages. The only exceptions are translated READMEs, e.g. `README.tr.md`.
 
 ### 2. Simplest solution first
 - For every change, pick the simplest approach that works: built-in Windows tools and settings (PowerShell, `powercfg`, Settings, Task Manager) before third-party tools.

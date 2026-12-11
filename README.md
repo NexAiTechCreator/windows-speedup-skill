@@ -56,7 +56,7 @@ Open the folder in your agent and say:
 
 Talk to it in your own language: the agent answers in the language you use.
 
-> 💡 Run your agent **as Administrator** so it can create the restore point. Without it, the agent stops before changing anything.
+> 💡 No need to run your agent as Administrator. When elevation is needed (full scan, applying changes, drivers), Windows asks for permission **once per phase**. Click *Yes*, and the output comes straight back to your agent.
 
 ## 🧭 How it works
 
@@ -139,6 +139,7 @@ They also work on their own, without an agent (Windows PowerShell 5.1+):
 | `measure-launch.ps1` | Measures how long an app takes to open | No |
 | `drivers-scan.ps1` | Driver age check (offline) or catalog check (online) | No |
 | `drivers-install.ps1` | Installs only the drivers you chose | Yes, after a restore point |
+| `elevate.ps1` | Runs one script as Administrator after a single permission prompt and returns its output | Only what the script does |
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File skills/pc-speedup/scripts/scan.ps1

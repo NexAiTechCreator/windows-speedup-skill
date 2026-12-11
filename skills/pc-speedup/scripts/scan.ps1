@@ -321,7 +321,7 @@ $file = Join-Path $OutDir ("scan-{0}.json" -f (Get-Date -Format 'yyyyMMdd-HHmmss
 $report | ConvertTo-Json -Depth 6 | Out-File -FilePath $file -Encoding utf8
 
 # --- Console summary
-if (-not $isAdmin) { "!! Not running as Administrator: boot analysis, disk health details and some temperatures are unavailable, and no changes can be applied." }
+if (-not $isAdmin) { "!! Not running as Administrator: boot analysis, disk health details and some temperatures are unavailable. Run it through elevate.ps1 (one permission prompt) for a full scan." }
 "== System"
 "  {0} (build {1})" -f $report.OS.Caption, $report.OS.Build
 "  CPU: {0} - {1}C/{2}T, load {3}%" -f $report.CPU.Name, $report.CPU.Cores, $report.CPU.Threads, $report.CPU.LoadPercent

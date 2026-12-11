@@ -42,7 +42,7 @@ Klasörü ajanında aç ve şunu yaz:
 
 Ajan seninle senin dilinde konuşur.
 
-> 💡 Ajanı **yönetici olarak** çalıştır, böylece geri yükleme noktası oluşturabilir. Yönetici yetkisi yoksa hiçbir şeyi değiştirmeden durur.
+> 💡 Ajanı yönetici olarak açmana gerek yok. Yetki gerektiğinde (tam tarama, değişikliklerin uygulanması, sürücüler) Windows **her aşamada bir kez** izin ister. *Evet*'e basman yeterli; sonuçlar doğrudan ajana döner.
 
 ## 🧭 Nasıl çalışır?
 

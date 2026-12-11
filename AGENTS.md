@@ -17,7 +17,7 @@ When a user asks to speed up their PC, follow `skills/pc-speedup/SKILL.md`:
 Repository layout:
 - `AGENTS.md`: goal and rules (this file). `CLAUDE.md` imports it.
 - `skills/pc-speedup/SKILL.md`: the step-by-step workflow.
-- `skills/pc-speedup/scripts/`: generic PowerShell scripts. `scan.ps1`, `monitor-temps.ps1`, `measure-launch.ps1`, and `drivers-scan.ps1` are read-only. `drivers-install.ps1` installs the drivers the user chose.
+- `skills/pc-speedup/scripts/`: generic PowerShell scripts. `scan.ps1`, `monitor-temps.ps1`, `measure-launch.ps1`, and `drivers-scan.ps1` are read-only. `drivers-install.ps1` installs the drivers the user chose. `elevate.ps1` runs one script elevated after a single UAC prompt and returns its output; never elevate step by step.
 - Phases: phase 1 covers cleanup and settings. Phase 2 covers drivers and is optional (see SKILL.md).
 - `output/`: local scan reports and backups. Git-ignored, never committed. Plugin installs use `%LOCALAPPDATA%\pc-speedup\output` instead.
 - `.claude-plugin/`: Claude Code plugin and marketplace manifests.

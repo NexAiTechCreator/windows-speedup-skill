@@ -19,11 +19,13 @@ Run the scan before anything else. It changes nothing.
   - boot times and boot slowdowns
   - disk wear and temperature
   - the Windows temp folder size
-- nothing can be applied, because no restore point can be created.
+- nothing can be applied directly, because creating a restore point needs elevation.
 
-In that case, tell the user right after the scan summary, in one plain sentence: "For a full scan and to apply changes, close the agent and reopen it as Administrator (right-click → Run as administrator)." Then ask them to choose:
-- **Reopen as Administrator (recommended)**
-- **Continue with the limited scan:** The questions and the plan still work, but changes can't be applied until the agent is reopened as Administrator.
+In that case, don't ask the user to reopen the agent. Use `scripts/elevate.ps1` instead. It runs one script elevated after **one** Windows permission (UAC) prompt and prints the output back into your terminal. Right after the limited scan summary, ask:
+- **Approve one Windows permission prompt for a full scan (recommended):** Then run `elevate.ps1 -Script "<skill-folder>/scripts/scan.ps1"`. Tell the user first: "Windows will ask for permission once. Click Yes."
+- **Continue with the limited scan.**
+
+Never start a separate elevated window yourself (`Start-Process -Verb RunAs`), and never run elevated commands one by one. That causes a prompt for every step, and the output doesn't come back. Always go through `elevate.ps1`, **at most one prompt per phase**.
 
 Never present missing data as good news. For example, don't say "boot looks fine" when boot data is unavailable.
 
@@ -221,7 +223,15 @@ Show the goals and the whole plan **once**, and ask for **one approval** for all
 
 ## Step 5: Apply
 
-- If the shell is not elevated (Administrator), stop before any change. Tell the user to restart the agent as Administrator. Never apply changes without a restore point.
+- **Not elevated? One script, one prompt:** Write all approved changes into **one** script, `<output>/apply-<time>.ps1`, then run it with `elevate.ps1 -Script <that file>`. The user sees one permission prompt for the whole phase. The script must:
+  - start with `$ErrorActionPreference = 'Stop'`
+  - create the restore point first (see below), and stop if that fails
+  - back up each setting before changing it
+  - print `OK <step>` or `FAIL <step>` for every step, and stop at the first failure
+  - use explicit paths for per-user folders (e.g. the user's `%TEMP%` passed in), never rely on the elevated environment.
+
+  If the user declines the prompt (exit code 2), nothing was changed. Say so and stop. Exit code 3 means a different account approved the prompt: explain that and stop. Never apply changes without a restore point.
+- If the shell is already elevated, `elevate.ps1` runs the script directly, with no prompt.
 - Before the first change, create a restore point: `Checkpoint-Computer -Description "pc-speedup" -RestorePointType MODIFY_SETTINGS`. This needs an elevated shell.
   - Windows allows only one restore point per 24 hours. To get a fresh one anyway, use the documented override:
     1. Set the DWORD `SystemRestorePointCreationFrequency` = 0 under `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore`.
@@ -256,7 +266,7 @@ Only graphics, sound, and network (Ethernet and Wi-Fi) drivers. Never CPU, chips
 **Detailed check:** Run `scripts/drivers-scan.ps1 -Mode Online`. It lists only catalog drivers that are **newer** than the installed ones. Older catalog drivers are skipped and reported.
 - If there are none, say the drivers are up to date and finish.
 - Otherwise ask one multi-select question that lists each driver (device, installed date → new date, size). Add the **total download size** and the note: "Depending on your internet speed, the download may take a while."
-- Install the chosen ones: create a restore point first, then run `scripts/drivers-install.ps1 -UpdateId <ids>`. This needs an elevated shell. It installs one driver at a time and stops on the first failure.
+- Install the chosen ones in one elevated run, with one prompt. Put the restore point and `drivers-install.ps1 -UpdateId <ids>` into one script and run it with `elevate.ps1`. If the shell is already elevated, call them directly. The install goes one driver at a time and stops on the first failure.
 - Say if a restart is needed.
 
 **End of phase 2:** Give a short summary. Close with exactly one sentence recommending Windows Update, e.g. "It's also a good idea to run Windows Update." Don't search for, install, or explain updates.

@@ -115,7 +115,7 @@ Ask me if you want the details.
 
 ## 📊 Real results
 
-One real test PC (Windows 11, Ryzen 9, NVMe SSD), phase 1:
+Real Test PC (Windows 11, Ryzen 9, NVMe SSD), phase 1:
 
 | | Before | After |
 |---|---|---|

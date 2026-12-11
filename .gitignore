@@ -1,0 +1,3 @@
+# Local scan reports and backups: may contain machine-specific data
+output/
+*.reg.bak

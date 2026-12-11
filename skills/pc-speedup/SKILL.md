@@ -69,6 +69,16 @@ Most users are not technical and won't read long reports. Keep it short:
 - Only show numbers people understand, like "boot takes 43 s, should be ~20 s". No event IDs, phase names, or driver names unless the user asks.
 - End with one line: "Ask me if you want the details." Keep the full findings for the plan.
 
+## Pause points: always wait for the user
+
+Never move to the next step on your own. Stop your turn and wait for the user's reply at each of these points:
+1. **After the scan summary and questions:** Put the summary and the questions in the **same message**, summary first, then stop. With the structured question tool, the summary is the text right before the question dialog.
+2. **After showing the goals and plan:** Wait for the approval.
+3. **After applying the changes:** Put the phase 1 summary and the driver question in the **same message**, summary first, then end your turn. Don't run any driver check, and don't start phase 2, until the user has answered.
+4. **After the driver list:** Wait for the user's choice.
+
+Don't continue into the next phase in the same turn. The user must have time to read each summary.
+
 ## Step 2: Ask usage questions
 
 Make answering effortless.

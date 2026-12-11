@@ -1,0 +1,12 @@
+{
+  "name": "nexaitech",
+  "description": "NexAiTech plugins for Claude Code",
+  "owner": { "name": "NexAiTech" },
+  "plugins": [
+    {
+      "name": "windows-speedup",
+      "source": "./",
+      "description": "Safe, AI-guided Windows speedup: read-only scan, clickable questions, measurable goals, one approval, restore point first."
+    }
+  ]
+}

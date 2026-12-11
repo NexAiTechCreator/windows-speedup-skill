@@ -1,0 +1,15 @@
+name: Idea or feature request
+description: Suggest a new question, check, or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should the skill do?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it help, and is it safe?
+      description: How would it make PCs faster, and how is it undone?

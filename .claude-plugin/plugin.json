@@ -1,0 +1,10 @@
+{
+  "name": "windows-speedup",
+  "version": "1.1.0",
+  "description": "Safe, AI-guided Windows speedup: read-only scan, clickable questions, measurable goals, one approval, restore point first.",
+  "author": { "name": "NexAiTech" },
+  "homepage": "https://github.com/NexAiTechCreator/windows-speedup-skill",
+  "repository": "https://github.com/NexAiTechCreator/windows-speedup-skill",
+  "license": "MIT",
+  "keywords": ["windows", "performance", "speedup", "optimization", "powershell", "debloat"]
+}

@@ -14,6 +14,19 @@ Follow the rules in the repository's `AGENTS.md` (safety, simplicity, privacy). 
 
 Run the scan before anything else. It changes nothing.
 
+**Administrator check:** The scan reports `IsAdmin`. If it is false, it also prints a line starting with "Not running as Administrator". Without Administrator rights:
+- these parts of the scan are missing:
+  - boot times and boot slowdowns
+  - disk wear and temperature
+  - the Windows temp folder size
+- nothing can be applied, because no restore point can be created.
+
+In that case, tell the user right after the scan summary, in one plain sentence: "For a full scan and to apply changes, close the agent and reopen it as Administrator (right-click → Run as administrator)." Then ask them to choose:
+- **Reopen as Administrator (recommended)**
+- **Continue with the limited scan:** The questions and the plan still work, but changes can't be applied until the agent is reopened as Administrator.
+
+Never present missing data as good news. For example, don't say "boot looks fine" when boot data is unavailable.
+
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "<skill-folder>/scripts/scan.ps1"
 ```

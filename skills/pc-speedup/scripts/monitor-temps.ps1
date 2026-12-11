@@ -68,7 +68,7 @@ function Get-TempSample {
     }
 
     Get-PhysicalDisk | ForEach-Object {
-        $t = ($_ | Get-StorageReliabilityCounter).Temperature
+        $t = ($_ | Get-StorageReliabilityCounter 2>$null).Temperature
         if ($t -gt 0) { $rows += [pscustomobject]@{ Time = $now; Category = 'Disk'; Sensor = $_.FriendlyName; TempC = [double]$t; LoadPct = $null; Throttle = $false } }
     }
 

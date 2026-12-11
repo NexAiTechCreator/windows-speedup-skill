@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 (2026-12-11)
+
+- Non-Administrator runs: the scan reports `IsAdmin`, shows a clear notice instead of raw "access denied" errors, and the agent explains what is missing and offers to reopen as Administrator. Changes are never applied without Administrator rights.
+
 ## 1.0.0 (2026-12-11)
 
 First public release.

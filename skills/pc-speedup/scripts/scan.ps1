@@ -43,7 +43,8 @@ function Get-StartupState([string]$ApprovedKey, [string]$Name) {
     return 'Enabled'
 }
 
-$report = [ordered]@{ ScanTime = (Get-Date).ToString('s') }
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$report = [ordered]@{ ScanTime = (Get-Date).ToString('s'); IsAdmin = $isAdmin }
 
 # --- Hardware
 $cs  = Get-CimInstance Win32_ComputerSystem
@@ -82,7 +83,7 @@ $report.TrimEnabled = ((fsutil behavior query DisableDeleteNotify) -join ' ') -m
 $report.PowerPlan = ((powercfg /getactivescheme) -replace '^.*\(', '' -replace '\)\s*$', '').Trim()
 $pf = Get-CimInstance Win32_PageFileUsage
 $report.PageFile = [ordered]@{ AutoManaged = $cs.AutomaticManagedPagefile; AllocatedMB = ($pf | Measure-Object AllocatedBaseSize -Sum).Sum }
-$mm = Get-MMAgent
+$mm = Get-MMAgent 2>$null
 $report.MemoryCompression = $mm.MemoryCompression
 $report.FastStartup = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power').HiberbootEnabled -eq 1
 $report.HAGS = switch ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers').HwSchMode) { 2 { 'On' } 1 { 'Off' } default { 'Default' } }
@@ -189,7 +190,7 @@ $report.BootSlowdowns = @(Get-WinEvent -FilterHashtable @{ LogName = $perfLog; I
 
 # --- Hardware health (read-only; some counters need an elevated shell and are null otherwise)
 $report.DiskHealth = @(Get-PhysicalDisk | ForEach-Object {
-    $r = $_ | Get-StorageReliabilityCounter
+    $r = $_ | Get-StorageReliabilityCounter 2>$null
     [ordered]@{ Model = $_.FriendlyName; Firmware = $_.FirmwareVersion; Health = "$($_.HealthStatus)"; OperationalStatus = "$($_.OperationalStatus)"
         TemperatureC = $r.Temperature; WearPercent = $r.Wear; ReadErrors = $r.ReadErrorsTotal; WriteErrors = $r.WriteErrorsTotal; PowerOnHours = $r.PowerOnHours }
 })
@@ -320,6 +321,7 @@ $file = Join-Path $OutDir ("scan-{0}.json" -f (Get-Date -Format 'yyyyMMdd-HHmmss
 $report | ConvertTo-Json -Depth 6 | Out-File -FilePath $file -Encoding utf8
 
 # --- Console summary
+if (-not $isAdmin) { "!! Not running as Administrator: boot analysis, disk health details and some temperatures are unavailable, and no changes can be applied." }
 "== System"
 "  {0} (build {1})" -f $report.OS.Caption, $report.OS.Build
 "  CPU: {0} - {1}C/{2}T, load {3}%" -f $report.CPU.Name, $report.CPU.Cores, $report.CPU.Threads, $report.CPU.LoadPercent
